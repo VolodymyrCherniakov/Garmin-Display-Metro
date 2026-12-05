@@ -6,12 +6,27 @@
     <string id="ForegroundColorTitle">Foreground Color</string>
     <string id="MilitaryFormatTitle">Military Format for 24 Hour Time</string>
 
+    <string id="DialColorTitle">Clock Color</string>
+    <string id="DataFieldColorTitle">Data Field Color</string>
+    <string id="LampColorTitle">Lamp Color</string>
+
     <string id="ColorBlack">Black</string>
     <string id="ColorDarkGray">Dark Gray</string>
     <string id="ColorLightGray">Light Gray</string>
     <string id="ColorWhite">White</string>
     <string id="ColorBlue">Blue</string>
     <string id="ColorRed">Red</string>
+    <string id="ColorGreen">Green</string>
+    <string id="ColorCyan">Cyan</string>
+    <string id="ColorOrange">Orange</string>
+    <string id="ColorAmber">Amber</string>
+    <string id="ColorYellow">Yellow</string>
+    <string id="ColorDarkGreen">Dark Green</string>
+    <string id="ColorDarkBlue">Dark Blue</string>
+    <string id="ColorDarkRed">Dark Red</string>
+    <string id="ColorDarkAmber">Dark Amber</string>
+    <string id="ColorDarkTeal">Dark Teal</string>
+    <string id="ColorDarkPurple">Dark Purple</string>
 
     <string id="SunlightModeTitle">Blue Lamp Mode</string>
     <string id="SunlightAuto">Auto (Solar Light Sensor)</string>
