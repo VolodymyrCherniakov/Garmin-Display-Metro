@@ -153,11 +153,12 @@ class MetroDisplayView extends WatchUi.WatchFace {
     static const COLOR_SCREW_SLOT      = 0x101214; // Screw drive slot
 
     // Tactical Plates & Phosphor Text Colors
-    static const DEFAULT_DATA_COLOR    = 0xFFAA55; // Default data field color (64-color MIP Amber)
+    static const DEFAULT_DATA_COLOR    = 0x00AA00; // Default data field color (64-color MIP Dark Green)
     static const COLOR_PLATE_BG        = 0x0C1410; // Dark stamped plate
     static const COLOR_PLATE_BORDER    = 0x24362A; // Single 1px border rim
-    static const COLOR_TEXT_AMBER      = 0xD1A568; // Legacy muted amber reference
+    static const COLOR_TEXT_AMBER      = 0xFFAA55; // Amber data field color
     static const COLOR_TEXT_DIM        = 0x34291A; // Dim amber for inactive indicators
+    static const COLOR_DATA_DIM_GREEN  = 0x005500; // Dim green for inactive indicators (default)
 
     // Display Geometry (280x280 for fenix7x)
     static const SCREEN_W              = 280;
@@ -215,7 +216,7 @@ class MetroDisplayView extends WatchUi.WatchFace {
     private var _dialDimColor as Lang.Number = COLOR_SECONDS_SLEEP;
 
     private var _dataColor as Lang.Number = DEFAULT_DATA_COLOR;
-    private var _dataDimColor as Lang.Number = COLOR_TEXT_DIM;
+    private var _dataDimColor as Lang.Number = COLOR_DATA_DIM_GREEN;
 
     private var _lampColor as Lang.Number = DEFAULT_LAMP_COLOR;
     private var _lampHaloColor as Lang.Number = COLOR_SUN_HALO;
@@ -268,7 +269,7 @@ class MetroDisplayView extends WatchUi.WatchFace {
         }
 
         _dataColor = readColorProperty("DataFieldColor", DEFAULT_DATA_COLOR);
-        if (_dataColor == DEFAULT_DATA_COLOR) {
+        if (_dataColor == COLOR_TEXT_AMBER) {
             _dataDimColor = COLOR_TEXT_DIM;
         } else {
             _dataDimColor = computeDimColor(_dataColor);

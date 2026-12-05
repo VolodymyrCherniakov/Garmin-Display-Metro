@@ -7,7 +7,7 @@
 
     <!-- Custom Element Colors (64-color Garmin MIP palette) -->
     <property id="DialColor" type="number">0xFF5500</property>
-    <property id="DataFieldColor" type="number">0xFFAA55</property>
+    <property id="DataFieldColor" type="number">0x00AA00</property>
     <property id="LampColor" type="number">0x00AAFF</property>
 
     <!-- Tactical Dashboard Data Slots -->
