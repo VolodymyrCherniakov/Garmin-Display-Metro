@@ -114,10 +114,13 @@ class MetroDisplayView extends WatchUi.WatchFace {
     // ------------------------------------------------------------------
     // Centralized Theme Constants (colors, dimensions, fonts)
     // ------------------------------------------------------------------
-    // Nixie Tube Color Palette (Orange-Amber Glow)
+    // Nixie Tube Color Palette (Default Orange-Amber Glow)
+    static const DEFAULT_DIAL_COLOR    = 0xFF5500; // Default clock color (64-color MIP Orange)
     static const COLOR_HALO_OUTER      = 0x882200; // Deep glowing red-orange plasma halo
     static const COLOR_GLOW_MID        = 0xFF5500; // Bright neon orange
     static const COLOR_CORE_HOT        = 0xFFFF66; // White-hot filament center
+    static const COLOR_SECONDS_DEFAULT = 0xFFAA00; // Default awake subscript seconds color
+    static const COLOR_SECONDS_SLEEP   = 0x332211; // Default sleep subscript seconds color
     static const COLOR_GHOST_FILAMENT  = 0x22140A; // Dim unlit cathode wire in background
     static const COLOR_TUBE_GLASS_BG   = 0x0A0D0B; // Deep dark cavity inside tube
     static const COLOR_TUBE_BORDER     = 0x38423E; // Outer glass capsule rim
@@ -126,10 +129,13 @@ class MetroDisplayView extends WatchUi.WatchFace {
     static const COLOR_SOCKET_BASE     = 0x1F2426; // Stamped metal socket base
     static const COLOR_SOCKET_BORDER   = 0x101314; // Socket outline
 
-    // Top Sunlight Neon Tube Palette (Electric Cyan & Ice-Blue Glow)
+    // Top Sunlight Neon Tube Palette (Default Electric Cyan & Ice-Blue Glow)
+    static const DEFAULT_LAMP_COLOR    = 0x00AAFF; // Default lamp color (64-color MIP Cyan)
+    static const COLOR_SUN_LIT_BG      = 0x061D2B; // Dark tinted cavity when lit (default cyan)
     static const COLOR_SUN_HALO        = 0x0055AA; // Brilliant electric cobalt bloom
     static const COLOR_SUN_GLOW_MID    = 0x00CCFF; // Vibrant neon cyan beam
     static const COLOR_SUN_CORE_HOT    = 0xFFFFFF; // White-hot center filament
+    static const COLOR_SUN_HIGHLIGHT   = 0xAAEEFF; // Specular glass highlight when lit
     static const COLOR_SUN_OFF_BG      = 0x0A1014; // Dark cavity when unlit
     static const COLOR_SUN_OFF_RIM     = 0x2A343A; // Unlit glass border
     static const COLOR_SUN_OFF_WIRE    = 0x222C32; // Unlit grey tungsten wire
@@ -147,10 +153,12 @@ class MetroDisplayView extends WatchUi.WatchFace {
     static const COLOR_SCREW_SLOT      = 0x101214; // Screw drive slot
 
     // Tactical Plates & Phosphor Text Colors
+    static const DEFAULT_DATA_COLOR    = 0x00AA00; // Default data field color (64-color MIP Dark Green)
     static const COLOR_PLATE_BG        = 0x0C1410; // Dark stamped plate
     static const COLOR_PLATE_BORDER    = 0x24362A; // Single 1px border rim
-    static const COLOR_TEXT_AMBER      = 0xD1A568; // Shared muted amber for date, metrics & status icons
+    static const COLOR_TEXT_AMBER      = 0xFFAA55; // Amber data field color
     static const COLOR_TEXT_DIM        = 0x34291A; // Dim amber for inactive indicators
+    static const COLOR_DATA_DIM_GREEN  = 0x005500; // Dim green for inactive indicators (default)
 
     // Display Geometry (280x280 for fenix7x)
     static const SCREEN_W              = 280;
@@ -200,6 +208,22 @@ class MetroDisplayView extends WatchUi.WatchFace {
     private var _slotLowerRight as Lang.Number = 4;    // Calories
     private var _slotBottom as Lang.Number = 11;       // Body Battery
 
+    // Cached Custom Element Colors (updated only in loadSettings(), never in onUpdate())
+    private var _dialColor as Lang.Number = DEFAULT_DIAL_COLOR;
+    private var _dialHaloColor as Lang.Number = COLOR_HALO_OUTER;
+    private var _dialCoreColor as Lang.Number = COLOR_CORE_HOT;
+    private var _dialSecondsColor as Lang.Number = COLOR_SECONDS_DEFAULT;
+    private var _dialDimColor as Lang.Number = COLOR_SECONDS_SLEEP;
+
+    private var _dataColor as Lang.Number = DEFAULT_DATA_COLOR;
+    private var _dataDimColor as Lang.Number = COLOR_DATA_DIM_GREEN;
+
+    private var _lampColor as Lang.Number = DEFAULT_LAMP_COLOR;
+    private var _lampHaloColor as Lang.Number = COLOR_SUN_HALO;
+    private var _lampCoreColor as Lang.Number = COLOR_SUN_CORE_HOT;
+    private var _lampBgColor as Lang.Number = COLOR_SUN_LIT_BG;
+    private var _lampHighlightColor as Lang.Number = COLOR_SUN_HIGHLIGHT;
+
     // Static coordinate tables (prevent heap allocations in onUpdate)
     private const VIA_COORDS = [
         [96, 14], [184, 14],
@@ -230,14 +254,47 @@ class MetroDisplayView extends WatchUi.WatchFace {
         _slotLowerLeft = readProperty("SlotLowerLeft", 3);
         _slotLowerRight = readProperty("SlotLowerRight", 4);
         _slotBottom = readProperty("SlotBottom", 11);
+
+        _dialColor = readColorProperty("DialColor", DEFAULT_DIAL_COLOR);
+        if (_dialColor == DEFAULT_DIAL_COLOR) {
+            _dialHaloColor = COLOR_HALO_OUTER;
+            _dialCoreColor = COLOR_CORE_HOT;
+            _dialSecondsColor = COLOR_SECONDS_DEFAULT;
+            _dialDimColor = COLOR_SECONDS_SLEEP;
+        } else {
+            _dialHaloColor = computeHaloColor(_dialColor);
+            _dialCoreColor = computeCoreColor(_dialColor);
+            _dialSecondsColor = _dialColor;
+            _dialDimColor = computeDimColor(_dialColor);
+        }
+
+        _dataColor = readColorProperty("DataFieldColor", DEFAULT_DATA_COLOR);
+        if (_dataColor == COLOR_TEXT_AMBER) {
+            _dataDimColor = COLOR_TEXT_DIM;
+        } else {
+            _dataDimColor = computeDimColor(_dataColor);
+        }
+
+        _lampColor = readColorProperty("LampColor", DEFAULT_LAMP_COLOR);
+        if (_lampColor == DEFAULT_LAMP_COLOR) {
+            _lampHaloColor = COLOR_SUN_HALO;
+            _lampCoreColor = COLOR_SUN_CORE_HOT;
+            _lampBgColor = COLOR_SUN_LIT_BG;
+            _lampHighlightColor = COLOR_SUN_HIGHLIGHT;
+        } else {
+            _lampHaloColor = computeHaloColor(_lampColor);
+            _lampCoreColor = computeCoreColor(_lampColor);
+            _lampBgColor = computeLampBgColor(_lampColor);
+            _lampHighlightColor = _lampCoreColor;
+        }
     }
 
-    //! Safe property reader with fallback
+    //! Safe property reader with fallback for null or non-Number values
     private function readProperty(key as Lang.String, defaultValue as Lang.Number) as Lang.Number {
         try {
             if (Application has :Properties && Application.Properties has :getValue) {
                 var val = Application.Properties.getValue(key);
-                if (val != null) {
+                if (val != null && val instanceof Lang.Number) {
                     return val as Lang.Number;
                 }
             }
@@ -245,6 +302,86 @@ class MetroDisplayView extends WatchUi.WatchFace {
             // Fall back to default
         }
         return defaultValue;
+    }
+
+    //! Safe color property reader with fallback for null, non-Number, or out-of-range values
+    private function readColorProperty(key as Lang.String, defaultValue as Lang.Number) as Lang.Number {
+        var color = readProperty(key, defaultValue);
+        if (color < 0x000000 || color > 0xFFFFFF) {
+            return defaultValue;
+        }
+        return color;
+    }
+
+    //! Step each 24-bit RGB channel down by one 64-color MIP level (0x55), clamped to 0x00.
+    private function stepDownMipColor(color as Lang.Number) as Lang.Number {
+        var r = (color >> 16) & 0xFF;
+        var g = (color >> 8) & 0xFF;
+        var b = color & 0xFF;
+
+        r = (r >= 0x55) ? (r - 0x55) : 0x00;
+        g = (g >= 0x55) ? (g - 0x55) : 0x00;
+        b = (b >= 0x55) ? (b - 0x55) : 0x00;
+
+        return (r << 16) | (g << 8) | b;
+    }
+
+    //! Derive an outer halo color one 64-color MIP step darker than the primary color.
+    private function computeHaloColor(color as Lang.Number) as Lang.Number {
+        var halo = stepDownMipColor(color);
+        if (halo != 0) {
+            return halo;
+        }
+        var r = ((color >> 16) & 0xFF) >> 1;
+        var g = ((color >> 8) & 0xFF) >> 1;
+        var b = (color & 0xFF) >> 1;
+        return (r << 16) | (g << 8) | b;
+    }
+
+    //! Derive a luminous core color for neon filaments and lamp centers.
+    //! Bright colors brighten all channels for a hot center; dark colors brighten only
+    //! active channels so dark themes remain dark and visually distinct.
+    private function computeCoreColor(color as Lang.Number) as Lang.Number {
+        var r = (color >> 16) & 0xFF;
+        var g = (color >> 8) & 0xFF;
+        var b = color & 0xFF;
+
+        var isBright = (r >= 0xFF || g >= 0xFF || b >= 0xFF);
+        if (isBright) {
+            r = (r <= 0xAA) ? (r + 0x55) : 0xFF;
+            g = (g <= 0xAA) ? (g + 0x55) : 0xFF;
+            b = (b <= 0xAA) ? (b + 0x55) : 0xFF;
+        } else {
+            if (r > 0) { r = (r <= 0xAA) ? (r + 0x55) : 0xFF; }
+            if (g > 0) { g = (g <= 0xAA) ? (g + 0x55) : 0xFF; }
+            if (b > 0) { b = (b <= 0xAA) ? (b + 0x55) : 0xFF; }
+        }
+
+        return (r << 16) | (g << 8) | b;
+    }
+
+    //! Derive a dimmed color for inactive status indicators and sleep-mode seconds.
+    private function computeDimColor(color as Lang.Number) as Lang.Number {
+        var step1 = stepDownMipColor(color);
+        var step2 = stepDownMipColor(step1);
+        if (step2 != 0) {
+            return step2;
+        }
+        if (step1 != 0) {
+            return step1;
+        }
+        var r = ((color >> 16) & 0xFF) >> 1;
+        var g = ((color >> 8) & 0xFF) >> 1;
+        var b = (color & 0xFF) >> 1;
+        return (r << 16) | (g << 8) | b;
+    }
+
+    //! Derive a subtle dark tinted cavity fill for the lit horizontal lamp.
+    private function computeLampBgColor(color as Lang.Number) as Lang.Number {
+        var r = ((color >> 16) & 0xFF) >> 3;
+        var g = ((color >> 8) & 0xFF) >> 3;
+        var b = (color & 0xFF) >> 3;
+        return (r << 16) | (g << 8) | b;
     }
 
     //! Called by MetroDisplayApp when settings are changed
@@ -432,7 +569,7 @@ class MetroDisplayView extends WatchUi.WatchFace {
             _dateKey = dateKey;
         }
 
-        dc.setColor(COLOR_TEXT_AMBER, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(_dataColor, Graphics.COLOR_TRANSPARENT);
         dc.drawText(
             _centerX, DATE_CENTER_Y, _dateFont, _dateText,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
@@ -457,7 +594,7 @@ class MetroDisplayView extends WatchUi.WatchFace {
         var startX = _centerX - (totalW / 2);
         var cy = 25;
 
-        var col = COLOR_TEXT_AMBER;
+        var col = _dataColor;
         drawBatteryIcon(dc, startX, cy - 5, bat, charging, col);
 
         dc.setColor(col, Graphics.COLOR_TRANSPARENT);
@@ -566,14 +703,14 @@ class MetroDisplayView extends WatchUi.WatchFace {
         // Glass Capsule Body
         var cornerR = 5;
         if (isSunlit) {
-            dc.setColor(0x061D2B, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(_lampBgColor, Graphics.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle(tubeX, tubeY, tubeW, tubeH, cornerR);
 
-            dc.setColor(COLOR_SUN_HALO, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(_lampHaloColor, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(6);
             dc.drawRoundedRectangle(tubeX, tubeY, tubeW, tubeH, cornerR);
 
-            dc.setColor(COLOR_SUN_GLOW_MID, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(_lampColor, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(3);
             dc.drawRoundedRectangle(tubeX, tubeY, tubeW, tubeH, cornerR);
 
@@ -581,21 +718,21 @@ class MetroDisplayView extends WatchUi.WatchFace {
             var wireX1 = tubeX + bracketW - 2;
             var wireX2 = tubeX + tubeW - bracketW + 2;
 
-            dc.setColor(COLOR_SUN_HALO, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(_lampHaloColor, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(6);
             dc.drawLine(wireX1, wireY, wireX2, wireY);
 
-            dc.setColor(COLOR_SUN_GLOW_MID, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(_lampColor, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(3);
             dc.drawLine(wireX1, wireY, wireX2, wireY);
             dc.drawCircle(_centerX, wireY, 5);
 
-            dc.setColor(COLOR_SUN_CORE_HOT, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(_lampCoreColor, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(1);
             dc.drawLine(wireX1, wireY, wireX2, wireY);
             dc.drawCircle(_centerX, wireY, 2);
 
-            dc.setColor(0xAAEEFF, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(_lampHighlightColor, Graphics.COLOR_TRANSPARENT);
             dc.drawLine(tubeX + 10, tubeY + 2, tubeX + tubeW - 10, tubeY + 2);
         } else {
             dc.setColor(COLOR_SUN_OFF_BG, Graphics.COLOR_TRANSPARENT);
@@ -630,7 +767,7 @@ class MetroDisplayView extends WatchUi.WatchFace {
         var y = _tubeY + _tubeH - 13;
 
         var secText = _isSleepMode ? "--" : seconds.format("%02d");
-        var secColor = _isSleepMode ? 0x332211 : 0xFFAA00;
+        var secColor = _isSleepMode ? _dialDimColor : _dialSecondsColor;
 
         dc.setColor(secColor, Graphics.COLOR_TRANSPARENT);
         dc.drawText(
@@ -651,8 +788,8 @@ class MetroDisplayView extends WatchUi.WatchFace {
         // --- Left Side: Bluetooth + Alarm Status (fixed positions) ---
         var bx = _sideIconInset;
         var hasAlarm = (alarmCount != null && alarmCount > 0);
-        var colBt = isConnected ? COLOR_TEXT_AMBER : COLOR_TEXT_DIM;
-        var colAlarm = hasAlarm ? COLOR_TEXT_AMBER : COLOR_TEXT_DIM;
+        var colBt = isConnected ? _dataColor : _dataDimColor;
+        var colAlarm = hasAlarm ? _dataColor : _dataDimColor;
         // Bluetooth spans Y=123-139; bell Y=143-154, clear of the clock at X=44.
         // Read alarmCount on each normal update so changes need no extra timer.
         drawBluetoothIcon(dc, bx, 131, colBt);
@@ -662,11 +799,11 @@ class MetroDisplayView extends WatchUi.WatchFace {
         var px = _screenW - _sideIconInset;
         var py = 125;
         if (notifCount != null && notifCount > 0) {
-            drawNotificationIcon(dc, px, py, COLOR_TEXT_AMBER);
-            dc.setColor(COLOR_TEXT_AMBER, Graphics.COLOR_TRANSPARENT);
+            drawNotificationIcon(dc, px, py, _dataColor);
+            dc.setColor(_dataColor, Graphics.COLOR_TRANSPARENT);
             dc.fillCircle(px + 6, py - 6, 2);
         } else {
-            drawNotificationIcon(dc, px, py, COLOR_TEXT_DIM);
+            drawNotificationIcon(dc, px, py, _dataDimColor);
         }
     }
 
@@ -743,7 +880,7 @@ class MetroDisplayView extends WatchUi.WatchFace {
 
         var iconType = ICON_NONE;
         var text = "";
-        var col = COLOR_TEXT_AMBER;
+        var col = _dataColor;
         var iconW = 15;
 
         switch (metricType) {
@@ -1154,7 +1291,7 @@ class MetroDisplayView extends WatchUi.WatchFace {
             // Pass B: Lit Segments with Multi-Pass Neon Glow
             if (mask != 0) {
                 // Pass 1: Outer glowing plasma halo around lit segments
-                dc.setColor(COLOR_HALO_OUTER, Graphics.COLOR_TRANSPARENT);
+                dc.setColor(_dialHaloColor, Graphics.COLOR_TRANSPARENT);
                 dc.setPenWidth(7);
                 for (var s = 0; s < 7; s++) {
                     if ((mask & (1 << s)) != 0) {
@@ -1163,16 +1300,16 @@ class MetroDisplayView extends WatchUi.WatchFace {
                     }
                 }
 
-                // Pass 2: Bright neon-orange mid glow (beveled hexagon polygon body)
-                dc.setColor(COLOR_GLOW_MID, Graphics.COLOR_TRANSPARENT);
+                // Pass 2: Primary segment glow (beveled hexagon polygon body)
+                dc.setColor(_dialColor, Graphics.COLOR_TRANSPARENT);
                 for (var s = 0; s < 7; s++) {
                     if ((mask & (1 << s)) != 0) {
                         dc.fillPolygon(polys[s]);
                     }
                 }
 
-                // Pass 3: White-hot core filament spine
-                dc.setColor(COLOR_CORE_HOT, Graphics.COLOR_TRANSPARENT);
+                // Pass 3: Core filament spine
+                dc.setColor(_dialCoreColor, Graphics.COLOR_TRANSPARENT);
                 dc.setPenWidth(1);
                 for (var s = 0; s < 7; s++) {
                     if ((mask & (1 << s)) != 0) {
@@ -1203,11 +1340,11 @@ class MetroDisplayView extends WatchUi.WatchFace {
             dc.setPenWidth(1);
             dc.drawRoundedRectangle(colonX - 3, cy - 5, 6, 10, 2);
 
-            dc.setColor(COLOR_HALO_OUTER, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(_dialHaloColor, Graphics.COLOR_TRANSPARENT);
             dc.fillCircle(colonX, cy, 3);
-            dc.setColor(COLOR_GLOW_MID, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(_dialColor, Graphics.COLOR_TRANSPARENT);
             dc.fillCircle(colonX, cy, 2);
-            dc.setColor(COLOR_CORE_HOT, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(_dialCoreColor, Graphics.COLOR_TRANSPARENT);
             dc.fillCircle(colonX, cy, 1);
         }
     }

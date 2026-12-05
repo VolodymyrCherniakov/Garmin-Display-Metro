@@ -5,6 +5,11 @@
     <property id="UseMilitaryFormat" type="boolean">false</property>
     <property id="SunlightMode" type="number">0</property>
 
+    <!-- Custom Element Colors (64-color Garmin MIP palette) -->
+    <property id="DialColor" type="number">0xFF5500</property>
+    <property id="DataFieldColor" type="number">0x00AA00</property>
+    <property id="LampColor" type="number">0x00AAFF</property>
+
     <!-- Tactical Dashboard Data Slots -->
     <property id="SlotMidLeft" type="number">9</property>         <!-- Floors Climbed -->
     <property id="SlotMidCenter" type="number">1</property>       <!-- Heart Rate -->
